@@ -1,0 +1,16 @@
+# Entorno base para las etapas 1A-1C (sin FEniCS).
+# FEniCS Legacy 2019.1.0 se requiere solo a partir de la etapa 2.
+# Python 3.9 es la última versión soportada oficialmente por
+# FEniCS Legacy 2019.1.0 vía conda-forge. Para módulos de datos
+# sin FEniCS se puede usar Python 3.9-3.12.
+name: eit-lib
+channels:
+  - conda-forge
+dependencies:
+  - python>=3.9
+  - numpy>=1.20
+  - pyyaml>=5.4
+  - pytest>=7.0
+  - matplotlib>=3.4
+  - ruff==0.5.0
+  - pre-commit==3.7.1

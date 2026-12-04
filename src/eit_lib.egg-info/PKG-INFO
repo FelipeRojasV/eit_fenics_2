@@ -1,0 +1,47 @@
+Metadata-Version: 2.4
+Name: eit-lib
+Version: 0.1.0
+Summary: Biblioteca de Tomografía de Impedancia Eléctrica (EIT) basada en FEniCS Legacy.
+Author: Pendiente de autorización institucional
+License: BSD-3-Clause (provisional; pendiente de autorización institucional)
+Classifier: Development Status :: 3 - Alpha
+Classifier: Intended Audience :: Science/Research
+Classifier: Programming Language :: Python :: 3
+Classifier: Topic :: Scientific/Engineering :: Medical Science Apps.
+Requires-Python: >=3.9
+Description-Content-Type: text/markdown
+Requires-Dist: numpy>=1.20
+Requires-Dist: PyYAML>=5.4
+Provides-Extra: dev
+Requires-Dist: pytest>=7.0; extra == "dev"
+Requires-Dist: ruff==0.5.0; extra == "dev"
+Requires-Dist: pre-commit==3.7.1; extra == "dev"
+Provides-Extra: plot
+Requires-Dist: matplotlib>=3.4; extra == "plot"
+
+# eit-lib
+
+Biblioteca modular en Python para diseño, ejecución y evaluación de
+experimentos de Tomografía de Impedancia Eléctrica (EIT) 2D sobre FEniCS
+Legacy (DOLFIN 2019.1.0).
+
+**Estado:** etapa 1A en desarrollo (infraestructura). No hay solver FEM
+todavía.
+
+**Autoría:** pendiente de autorización institucional.
+**Licencia:** BSD-3-Clause (propuesta provisional; no concedida).
+
+## Compatibilidad de Python
+
+- Módulos de datos (geometría, materiales, protocolos, datasets): Python 3.9–3.12.
+- Pipeline completo con FEniCS Legacy 2019.1.0: **Python 3.9**
+  (última versión con build oficial en conda-forge para `fenics=2019.1.0`).
+
+## Instalación
+
+```bash
+# Solo el paquete (módulos de datos)
+pip install -e .
+
+# Con herramientas de desarrollo
+pip install -e ".[dev]"

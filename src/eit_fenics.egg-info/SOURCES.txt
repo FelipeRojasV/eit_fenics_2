@@ -1,0 +1,14 @@
+README.md
+pyproject.toml
+src/eit_fenics.egg-info/PKG-INFO
+src/eit_fenics.egg-info/SOURCES.txt
+src/eit_fenics.egg-info/dependency_links.txt
+src/eit_fenics.egg-info/requires.txt
+src/eit_fenics.egg-info/top_level.txt
+src/eit_lib/__init__.py
+src/eit_lib/config.py
+src/eit_lib/datasets.py
+src/eit_lib/electrodes.py
+src/eit_lib/geometry.py
+src/eit_lib/materials.py
+src/eit_lib/protocols.py
