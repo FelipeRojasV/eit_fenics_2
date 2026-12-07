@@ -22,12 +22,9 @@ nulo: `∫_Ω u dA = 0`).
 - Verifica: GAP, gauge, conservación, asignación `g_l = I_l/|E_l|`,
   signo de corriente, dimensiones con `t`.
 
-**Limitación explícita:** al ser exactamente representable por CG1, el
-error de discretización es nulo y **no permite estimar el orden de
-convergencia**.
 
 **Convergencia (etapa 2, solución separada):**
 - Para estimar orden de convergencia se requiere una solución manufacturada
-  no polinómica (p. ej. armónica con contenido frecuencial suficiente) o
+  no polinómica o
   una solución numérica de referencia en malla muy fina.
 - Decisión diferida a etapa 2. No se fija ahora.
