@@ -1,13 +1,14 @@
 """Representación de malla triangular 2D independiente del backend FEM.
 
 MeshData almacena nodos, conectividad y marcadores de una malla
-triangular. No depende de FEniCS. La generación de malla y la conversión
-a objetos DOLFIN ocurren en la etapa 2.
+triangular. No depende de FEniCS.
 
 Convenciones:
 - Nodos en metros (SI).
 - Triángulos con conectividad 0-indexada.
 - Arreglos copiados en la construcción y marcados ``writeable=False``.
+- Los índices y marcadores deben ser enteros exactos. Se rechazan
+  valores fraccionarios, NaN, infinitos y booleanos.
 """
 
 from __future__ import annotations
@@ -19,15 +20,7 @@ import numpy as np
 
 @dataclass(frozen=True)
 class MeshData:
-    """Malla triangular 2D independiente del backend FEM.
-
-    Atributos:
-        nodes_m: ``(n_nodes, 2)`` coordenadas en metros.
-        triangles: ``(n_cells, 3)`` índices enteros en ``[0, n_nodes)``.
-        cell_markers: ``(n_cells,)`` marcadores enteros, o ``None``.
-        boundary_facets: ``(n_facets, 2)`` índices enteros, o ``None``.
-        facet_markers: ``(n_facets,)`` marcadores enteros, o ``None``.
-    """
+    """Malla triangular 2D independiente del backend FEM."""
 
     nodes_m: np.ndarray
     triangles: np.ndarray
@@ -36,8 +29,8 @@ class MeshData:
     facet_markers: np.ndarray | None = None
 
     def __post_init__(self) -> None:
-        nodes = _readonly_copy(self.nodes_m, np.float64, "nodes_m")
-        tris = _readonly_copy(self.triangles, np.int64, "triangles")
+        nodes = _readonly_float_array(self.nodes_m, "nodes_m")
+        tris = _readonly_int_array(self.triangles, "triangles")
         if nodes.ndim != 2 or nodes.shape[1] != 2:
             raise ValueError(f"nodes_m debe tener shape (N, 2), recibido {nodes.shape}")
         if not np.all(np.isfinite(nodes)):
@@ -50,21 +43,21 @@ class MeshData:
         if np.any(tris < 0) or np.any(tris >= n_nodes):
             raise ValueError("triangles contiene índices fuera de [0, n_nodes)")
         for k in range(3):
-            for j in range(k + 1, 3):
-                if np.any(tris[:, k] == tris[:, j]):
+            for m in range(k + 1, 3):
+                if np.any(tris[:, k] == tris[:, m]):
                     raise ValueError("triangles contiene vértices repetidos en un mismo triángulo")
 
         cm = None
         if self.cell_markers is not None:
-            cm = _readonly_copy(self.cell_markers, np.int64, "cell_markers")
+            cm = _readonly_int_array(self.cell_markers, "cell_markers")
             if cm.ndim != 1 or cm.shape[0] != tris.shape[0]:
                 raise ValueError(
-                    f"cell_markers debe tener shape ({tris.shape[0]},), " f"recibido {cm.shape}"
+                    f"cell_markers debe tener shape ({tris.shape[0]},), recibido {cm.shape}"
                 )
 
         bf = None
         if self.boundary_facets is not None:
-            bf = _readonly_copy(self.boundary_facets, np.int64, "boundary_facets")
+            bf = _readonly_int_array(self.boundary_facets, "boundary_facets")
             if bf.ndim != 2 or bf.shape[1] != 2:
                 raise ValueError(f"boundary_facets debe tener shape (F, 2), recibido {bf.shape}")
             if np.any(bf < 0) or np.any(bf >= n_nodes):
@@ -76,10 +69,10 @@ class MeshData:
         if self.facet_markers is not None:
             if bf is None:
                 raise ValueError("facet_markers requiere boundary_facets")
-            fm = _readonly_copy(self.facet_markers, np.int64, "facet_markers")
+            fm = _readonly_int_array(self.facet_markers, "facet_markers")
             if fm.ndim != 1 or fm.shape[0] != bf.shape[0]:
                 raise ValueError(
-                    f"facet_markers debe tener shape ({bf.shape[0]},), " f"recibido {fm.shape}"
+                    f"facet_markers debe tener shape ({bf.shape[0]},), recibido {fm.shape}"
                 )
 
         object.__setattr__(self, "nodes_m", nodes)
@@ -100,13 +93,49 @@ class MeshData:
         return (
             f"MeshData(n_nodes={self.n_nodes}, n_cells={self.n_cells}, "
             f"cell_markers={'yes' if self.cell_markers is not None else 'no'}, "
-            f"boundary_facets={'yes' if self.boundary_facets is not None else 'no'})"
+            f"boundary_facets="
+            f"{'yes' if self.boundary_facets is not None else 'no'})"
         )
 
 
-def _readonly_copy(arr: np.ndarray, dtype, name: str) -> np.ndarray:
+def _readonly_float_array(arr: np.ndarray, name: str) -> np.ndarray:
     if not isinstance(arr, np.ndarray):
         raise TypeError(f"{name} debe ser np.ndarray, recibido {type(arr).__name__}")
-    out = np.array(arr, dtype=dtype, copy=True)
+    out = np.array(arr, dtype=np.float64, copy=True)
+    out.setflags(write=False)
+    return out
+
+
+_INT64_MIN = np.iinfo(np.int64).min
+_INT64_MAX = np.iinfo(np.int64).max
+
+
+def _readonly_int_array(arr: np.ndarray, name: str) -> np.ndarray:
+    """Valida y convierte a ``int64`` sin truncamiento silencioso."""
+    if not isinstance(arr, np.ndarray):
+        raise TypeError(f"{name} debe ser np.ndarray, recibido {type(arr).__name__}")
+    if arr.dtype == np.bool_:
+        raise TypeError(f"{name} no puede ser dtype bool")
+    if np.issubdtype(arr.dtype, np.integer):
+        if arr.size > 0:
+            if int(arr.min()) < _INT64_MIN or int(arr.max()) > _INT64_MAX:
+                raise ValueError(f"{name} contiene valores fuera del rango int64")
+        out = np.array(arr, dtype=np.int64, copy=True)
+    elif np.issubdtype(arr.dtype, np.floating):
+        if not np.all(np.isfinite(arr)):
+            raise ValueError(f"{name} contiene NaN o infinito")
+        if arr.size > 0:
+            arr_min = float(arr.min())
+            arr_max = float(arr.max())
+            if arr_min < _INT64_MIN or arr_max > _INT64_MAX:
+                raise ValueError(f"{name} contiene valores fuera del rango int64")
+        rounded = np.round(arr)
+        if not np.all(arr == rounded):
+            raise ValueError(f"{name} contiene valores no enteros (p. ej. {arr.flatten()[0]!r})")
+        out = rounded.astype(np.int64)
+    else:
+        raise TypeError(
+            f"{name} debe ser entero o flotante con valores enteros, recibido dtype {arr.dtype}"
+        )
     out.setflags(write=False)
     return out
