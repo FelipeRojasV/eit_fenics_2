@@ -1,20 +1,9 @@
-"""eit_lib: Biblioteca de Tomografía de Impedancia Eléctrica (EIT) 2D.
-
-Este paquete no importa FEniCS al cargarse. El backend FEM se incorpora
-a partir de la etapa 2 en el subpaquete ``eit_lib.backends``.
-"""
-
-__version__ = "0.1.0"
-
-from .electrodes import ElectrodeSpec
-from .geometry import GeometrySpec, MeshData, RegionSpec
+"""Modelos EIT independientes de FEniCS (etapa 1)."""
+from .geometry import GeometrySpec, RegionSpec
 from .materials import MaterialSpec
+from .electrodes import ElectrodeSpec, uniform_electrodes
+from .protocols import Protocol, ProtocolBuilder
 
-__all__ = [
-    "__version__",
-    "GeometrySpec",
-    "RegionSpec",
-    "MeshData",
-    "MaterialSpec",
-    "ElectrodeSpec",
-]
+__version__ = "3.0.2"
+from .parameterization import RegionParameters
+from .measurements import ForwardResult, extract_measurements
